@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>H ❤️ S - Our Private Game</title>
+    <script src="https://cdn.ably.com/lib/ably.min-1.js"></script>
+    <style>
+        body { font-family: 'Arial'; text-align: center; background: #fff0f3; color: #ff4d6d; }
+        .grid { display: grid; grid-template-columns: repeat(3, 100px); grid-gap: 10px; justify-content: center; margin-top: 30px; }
+        .cell { width: 100px; height: 100px; background: white; border: 2px solid #ffb3c1; border-radius: 15px; font-size: 2.5rem; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1); font-weight: bold; }
+        #status { font-size: 1.2rem; margin: 20px; font-weight: bold; background: white; display: inline-block; padding: 10px 20px; border-radius: 50px; border: 1px solid #ffb3c1; }
+        h1 { margin-top: 40px; text-shadow: 1px 1px 2px rgba(0,0,0,0.1); }
+        .footer { margin-top: 50px; font-size: 0.8rem; color: #ff8fa3; }
+    </style>
+</head>
+<body>
+    <h1>H & S Love Battle ❤️</h1>
+    <div id="status">Connecting...</div>
+    <div class="grid" id="grid">
+        <div class="cell" onclick="makeMove(0)"></div>
+        <div class="cell" onclick="makeMove(1)"></div>
+        <div class="cell" onclick="makeMove(2)"></div>
+        <div class="cell" onclick="makeMove(3)"></div>
+        <div class="cell" onclick="makeMove(4)"></div>
+        <div class="cell" onclick="makeMove(5)"></div>
+        <div class="cell" onclick="makeMove(6)"></div>
+        <div class="cell" onclick="makeMove(7)"></div>
+        <div class="cell" onclick="makeMove(8)"></div>
+    </div>
+    <div class="footer">Together Forever ✨</div>
+
+    <script>
+        // Aapki API Key yahan set hai
+        const API_KEY = 'qaEL9g.S1MSAw:ODgWlxAZLgK5BqJPO_SUjrDzxAL1NLW08sdQXakuzR4'; 
+        
+        const ably = new Ably.Realtime(API_KEY);
+        const channel = ably.channels.get('game-room');
+        let mySymbol = "";
+        let board = ["", "", "", "", "", "", "", "", ""];
+
+        // H aur S Setup
+        channel.presence.enter();
+        channel.presence.get((err, members) => {
+            // Jo pehle aayega wo 'H' hoga, doosra 'S'
+            mySymbol = (members.length <= 1) ? "H" : "S";
+            document.getElementById('status').innerText = "Aapka Symbol: " + mySymbol;
+        });
+
+        // Receiving Move
+        channel.subscribe('move', (msg) => {
+            const { index, symbol } = msg.data;
+            if(board[index] === "") {
+                board[index] = symbol;
+                const cells = document.querySelectorAll('.cell');
+                cells[index].innerText = symbol;
+                cells[index].style.color = (symbol === "H") ? "#ff4d6d" : "#c9184a";
+                document.getElementById('status').innerText = (symbol === mySymbol) ? "Partner's Turn..." : "Your Turn! Click a box";
+            }
+        });
+
+        // Sending Move
+        function makeMove(i) {
+            if (board[i] === "") {
+                channel.publish('move', { index: i, symbol: mySymbol });
+            }
+        }
+    </script>
+</body>
+</html>
